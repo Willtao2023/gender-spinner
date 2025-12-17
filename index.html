@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>性别决定实验转盘</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.544.0/dist/umd/lucide.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .spinner-container {
+            position: relative;
+            width: 500px;
+            height: 500px;
+            margin: 0 auto;
+        }
+        
+        #spinnerCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: transform 0.1s ease-out;
+        }
+        
+        #spinnerCanvas:active {
+            transform: scale(0.98);
+        }
+        
+        .pointer {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 4px;
+            height: 50%;
+            background: linear-gradient(to bottom, #ff6b6b, #ff8e8e);
+            transform-origin: bottom center;
+            transform: translateX(-50%);
+            z-index: 10;
+            border-radius: 4px 4px 0 0;
+            box-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+        }
+        
+        .pointer::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 10px solid #ff6b6b;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(250, 112, 154, 0.3);
+        }
+        
+        .result-display {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            text-align: center;
+            min-width: 300px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .result-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .result-text {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #e5e7eb;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 20px;
+            font-weight: 700;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .title {
+            font-size: 32px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 20px;
+            text-align: center;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .description {
+            color: rgba(255, 255, 255, 0.9);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 16px;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+        
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .spinning {
+            animation: spin var(--spin-duration) ease-out forwards;
+        }
+        
+        @media (max-width: 600px) {
+            .spinner-container {
+                width: 300px;
+                height: 300px;
+            }
+            
+            .title {
+                font-size: 24px;
+            }
+            
+            .description {
+                font-size: 14px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 200px;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="title">性别决定实验转盘</div>
+    <div class="description">
+        这个交互式转盘模拟了人类性别决定的生物学过程。内圈代表卵细胞（X染色体），
+        外圈代表精子（X和Y染色体）。旋转转盘来模拟受精过程！
+    </div>
+    
+    <div class="spinner-container">
+        <canvas id="spinnerCanvas"></canvas>
+        <div class="pointer"></div>
+    </div>
+    
+    <div class="controls">
+        <button class="btn btn-primary" onclick="spin()">
+            <i data-lucide="play"></i>
+            开始旋转
+        </button>
+        <button class="btn btn-secondary" onclick="resetStats()">
+            <i data-lucide="refresh-cw"></i>
+            重置统计
+        </button>
+    </div>
+    
+    <div class="result-display">
+        <div class="result-title">实验结果</div>
+        <div class="result-text" id="resultText">点击开始旋转</div>
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number" id="maleCount">0</div>
+                <div class="stat-label">男性 (XY)</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="femaleCount">0</div>
+                <div class="stat-label">女性 (XX)</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="totalSpins">0</div>
+                <div class="stat-label">总次数</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        
+        const canvas = document.getElementById('spinnerCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 设置Canvas尺寸
+        function setupCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.offsetWidth;
+            canvas.height = container.offsetHeight;
+        }
+        
+        setupCanvas();
+        window.addEventListener('resize', setupCanvas);
+        
+        // 统计数据
+        let stats = {
+            male: 0,
+            female: 0,
+            total: 0
+        };
+        
+        // 转盘状态
+        let isSpinning = false;
+        let currentRotation = 0;
+        let targetRotation = 0;
+        let spinStartTime = 0;
+        let spinDuration = 0;
+        
+        // 绘制转盘
+        function drawSpinner() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = Math.min(centerX, centerY) - 10;
+            
+            // 清除画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 保存当前状态
+            ctx.save();
+            
+            // 应用旋转
+            ctx.translate(centerX, centerY);
+            ctx.rotate((currentRotation * Math.PI) / 180);
+            
+            // 绘制外圈（精子）
+            const outerRadius = radius;
+            const innerRadius = radius * 0.4;
+            const segments = 20;
+            const colors = ['#ff6b6b', '#4ecdc4']; // X: 红色, Y: 青色
+            
+            for (let i = 0; i < segments; i++) {
+                const startAngle = (i * 2 * Math.PI) / segments;
+                const endAngle = ((i + 1) * 2 * Math.PI) / segments;
+                
+                ctx.beginPath();
+                ctx.arc(0, 0, outerRadius, startAngle, endAngle);
+                ctx.arc(0, 0, innerRadius, endAngle, startAngle, true);
+                ctx.closePath();
+                
+                // 交替颜色
+                ctx.fillStyle = colors[i % 2];
+                ctx.fill();
+                
+                // 添加边框
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 绘制文字
+                const text = i % 2 === 0 ? 'X' : 'Y';
+                ctx.save();
+                ctx.rotate(startAngle + (endAngle - startAngle) / 2);
+                ctx.translate(innerRadius + (outerRadius - innerRadius) / 2, 0);
+                ctx.rotate(Math.PI / 2); // 让文字垂直于半径
+                
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 18px Inter';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, 0, 0);
+                
+                // 添加文字阴影
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                ctx.shadowBlur = 10;
+                ctx.shadowOffsetX = 2;
+                ctx.shadowOffsetY = 2;
+                
+                ctx.restore();
+            }
+            
+            // 绘制内圈（卵细胞）
+            ctx.beginPath();
+            ctx.arc(0, 0, innerRadius, 0, 2 * Math.PI);
+            ctx.fillStyle = '#9b59b6';
+            ctx.fill();
+            
+            // 内圈边框
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 绘制内圈文字
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 36px Inter';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // 添加文字发光效果
+            ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+            ctx.shadowBlur = 20;
+            
+            ctx.fillText('X', 0, 0);
+            
+            // 绘制中心点
+            ctx.beginPath();
+            ctx.arc(0, 0, 8, 0, 2 * Math.PI);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+            ctx.strokeStyle = '#9b59b6';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+        
+        // 更新旋转动画
+        function updateSpin() {
+            if (!isSpinning) return;
+            
+            const currentTime = Date.now();
+            const elapsed = currentTime - spinStartTime;
+            
+            if (elapsed < spinDuration) {
+                // 使用缓动函数
+                const progress = 1 - Math.pow(1 - elapsed / spinDuration, 3);
+                currentRotation = progress * targetRotation;
+                drawSpinner();
+                requestAnimationFrame(updateSpin);
+            } else {
+                isSpinning = false;
+                currentRotation = targetRotation;
+                drawSpinner();
+                determineResult();
+            }
+        }
+        
+        // 确定结果
+        function determineResult() {
+            const normalizedRotation = ((currentRotation % 360) + 360) % 360;
+            const segmentAngle = 18; // 20个段，每个18度
+            const segmentIndex = Math.floor(normalizedRotation / segmentAngle);
+            
+            const isMale = segmentIndex % 2 === 1; // Y染色体段
+            const result = isMale ? '男性 (XY)' : '女性 (XX)';
+            
+            // 更新统计
+            stats.total++;
+            if (isMale) {
+                stats.male++;
+            } else {
+                stats.female++;
+            }
+            
+            // 显示结果
+            const resultText = document.getElementById('resultText');
+            resultText.textContent = result;
+            resultText.style.color = isMale ? '#ff6b6b' : '#4ecdc4';
+            
+            // 添加结果动画
+            resultText.style.transform = 'scale(1.2)';
+            setTimeout(() => {
+                resultText.style.transform = 'scale(1)';
+            }, 300);
+            
+            // 更新统计显示
+            updateStatsDisplay();
+        }
+        
+        // 更新统计显示
+        function updateStatsDisplay() {
+            document.getElementById('maleCount').textContent = stats.male;
+            document.getElementById('femaleCount').textContent = stats.female;
+            document.getElementById('totalSpins').textContent = stats.total;
+        }
+        
+        // 旋转转盘
+        function spin() {
+            if (isSpinning) return;
+            
+            isSpinning = true;
+            const randomSpins = 3 + Math.random() * 5; // 3-8圈
+            targetRotation = currentRotation + randomSpins * 360 + Math.random() * 360;
+            spinDuration = 2000 + Math.random() * 1000; // 2-3秒
+            spinStartTime = Date.now();
+            
+            // 设置CSS动画
+            canvas.style.setProperty('--spin-duration', `${spinDuration}ms`);
+            canvas.classList.add('spinning');
+            
+            // 禁用按钮
+            document.querySelector('.btn-primary').disabled = true;
+            
+            updateSpin();
+            
+            // 动画结束后重置状态
+            setTimeout(() => {
+                canvas.classList.remove('spinning');
+                document.querySelector('.btn-primary').disabled = false;
+            }, spinDuration);
+        }
+        
+        // 重置统计
+        function resetStats() {
+            stats = { male: 0, female: 0, total: 0 };
+            updateStatsDisplay();
+            document.getElementById('resultText').textContent = '点击开始旋转';
+            document.getElementById('resultText').style.color = '#667eea';
+        }
+        
+        // 添加点击事件
+        canvas.addEventListener('click', spin);
+        
+        // 初始化绘制
+        drawSpinner();
+        
+        // 添加键盘支持
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !isSpinning) {
+                e.preventDefault();
+                spin();
+            } else if (e.code === 'KeyR') {
+                e.preventDefault();
+                resetStats();
+            }
+        });
+        
+        // 添加触摸支持
+        let touchStartY = 0;
+        let touchStartTime = 0;
+        
+        canvas.addEventListener('touchstart', (e) => {
+            touchStartY = e.touches[0].clientY;
+            touchStartTime = Date.now();
+        });
+        
+        canvas.addEventListener('touchend', (e) => {
+            if (isSpinning) return;
+            
+            const touchEndY = e.changedTouches[0].clientY;
+            const touchEndTime = Date.now();
+            const touchDuration = touchEndTime - touchStartTime;
+            
+            if (touchDuration < 500) { // 快速滑动
+                const swipeDistance = touchStartY - touchEndY;
+                if (Math.abs(swipeDistance) > 50) {
+                    spin();
+                }
+            }
+        });
+        
+        // 添加粒子效果
+        function createParticle(x, y, color) {
+            const particle = document.createElement('div');
+            particle.style.position = 'absolute';
+            particle.style.left = x + 'px';
+            particle.style.top = y + 'px';
+            particle.style.width = '6px';
+            particle.style.height = '6px';
+            particle.style.backgroundColor = color;
+            particle.style.borderRadius = '50%';
+            particle.style.pointerEvents = 'none';
+            particle.style.zIndex = '1000';
+            
+            document.body.appendChild(particle);
+            
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 2 + Math.random() * 3;
+            const vx = Math.cos(angle) * speed;
+            const vy = Math.sin(angle) * speed;
+            
+            let alpha = 1;
+            
+            function animate() {
+                x += vx;
+                y += vy;
+                vy += 0.1; // 重力
+                alpha -= 0.02;
+                
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                particle.style.opacity = alpha;
+                particle.style.transform = `translate(-50%, -50%) scale(${alpha})`;
+                
+                if (alpha > 0) {
+                    requestAnimationFrame(animate);
+                } else {
+                    document.body.removeChild(particle);
+                }
+            }
+            
+            animate();
+        }
+        
+        // 在旋转开始时添加粒子效果
+        const originalSpin = spin;
+        spin = function() {
+            const centerX = canvas.offsetLeft + canvas.offsetWidth / 2;
+            const centerY = canvas.offsetTop + canvas.offsetHeight / 2;
+            
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    createParticle(centerX, centerY, i % 2 === 0 ? '#ff6b6b' : '#4ecdc4');
+                }, i * 50);
+            }
+            
+            originalSpin();
+        };
+    </script>
+</body>
+</html>
